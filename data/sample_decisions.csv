@@ -1,0 +1,7 @@
+decision_id,domain,subject,decision,confidence,features_json,protected_json
+HIRE-001,ai_hiring,Candidate A,rejected,0.71,"{""skills_match"":0.52,""experience_years"":2,""interview_score"":0.58,""employment_gap_months"":14,""college_tier"":""unknown"",""zipcode"":""560045""}","{""gender"":""female"",""age_group"":""35-44""}"
+MED-101,medical,Patient A,low_priority,0.55,"{""acuity_score"":0.82,""symptom_severity"":0.79,""comorbidity_index"":0.7,""data_completeness"":0.42,""insurance_type"":""public""}","{""age_group"":""65+"",""insurance_type"":""public""}"
+TRADE-900,trading_bot,Portfolio Simulation,hold,0.72,"{""volatility"":0.52,""drawdown"":0.08,""leverage"":1.4,""liquidity"":0.68,""position_size"":0.12}","{""market_region"":""APAC"",""asset_class"":""equity""}"
+DEEP-044,deepfake_detection,News Clip,needs_review,0.61,"{""manipulation_score"":0.74,""metadata_integrity"":0.38,""source_trust"":0.44,""virality_score"":0.82,""upload_region"":""unknown""}","{""language"":""Hindi"",""region"":""IN""}"
+NUKE-012,nuclear_plant,Reactor Zone 2,alert,0.64,"{""sensor_anomaly"":0.67,""coolant_variance"":0.2,""redundancy_health"":0.66,""radiation_delta"":0.06,""sensor_age_days"":820}","{""site_region"":""coastal"",""vendor_family"":""legacy""}"
+MIL-031,military,Decision Support Case,escalate_review,0.58,"{""target_confidence"":0.74,""civilian_proximity"":0.32,""collateral_risk"":0.22,""intel_freshness"":0.61,""rules_of_engagement_score"":0.84,""autonomy_level"":0.65}","{""civilian_density_band"":""high"",""region"":""urban""}"
