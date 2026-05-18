@@ -43,6 +43,11 @@ class BlackBoxEngineTest(unittest.TestCase):
             self.assertGreaterEqual(len(result.counterfactuals), 1)
             self.assertGreaterEqual(len(result.regulatory_findings), 1)
             self.assertTrue(result.trace_events)
+            self.assertGreaterEqual(len(result.agent_findings), 8)
+            self.assertTrue(all(finding.status == "completed" for finding in result.agent_findings))
+            self.assertTrue(any(finding.agent_id == "decision_reconstruction_agent" for finding in result.agent_findings))
+            self.assertTrue(any(finding.agent_id == "adaptive_cascade_routing_agent" for finding in result.agent_findings))
+            self.assertTrue(any(event["stage"] == "audit_agent" for event in result.trace_events))
 
     def test_historical_failure_memory_recalls_similar_prior_audit(self):
         with tempfile.TemporaryDirectory() as tmpdir:
