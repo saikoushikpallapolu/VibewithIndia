@@ -119,6 +119,18 @@ class CascadeTrace:
 
 
 @dataclass
+class AuditAgentFinding:
+    agent_id: str
+    name: str
+    role: str
+    status: str
+    summary: str
+    outputs: Dict[str, Any] = field(default_factory=dict)
+    started_at: str = field(default_factory=utc_now_iso)
+    completed_at: str = field(default_factory=utc_now_iso)
+
+
+@dataclass
 class DecisionRecord:
     decision_id: str
     domain: str
@@ -197,6 +209,7 @@ class AuditResult:
     adversarial_findings: List[RiskSignal]
     historical_patterns: List[MemoryRecall]
     predictive_forecast: List[ForecastSignal]
+    agent_findings: List[AuditAgentFinding]
     cascade_trace: CascadeTrace
     trace_events: List[Dict[str, Any]]
     recommendations: List[str]

@@ -7,6 +7,7 @@ from typing import Any, Dict, Iterable, List
 from uuid import uuid4
 
 from .adversarial_stress import AdversarialStressSimulation
+from .audit_agents import AuditAgentCouncil
 from .audit_trail import ForensicTraceLedger
 from .cascadeflow_router import AdaptiveCascadeRouting
 from .causal_counterfactual import CausalCounterfactualEngine
@@ -47,6 +48,18 @@ class BlackBoxEngine:
         self.forecaster = PredictiveRiskForecaster()
         self.router = AdaptiveCascadeRouting()
         self.ledger = ledger or ForensicTraceLedger()
+        self.agent_council = AuditAgentCouncil(
+            reconstruction=self.reconstruction,
+            geometry=self.geometry,
+            bias=self.bias,
+            adversarial=self.adversarial,
+            history=self.history,
+            risk_scorer=self._score_risk,
+            router=self.router,
+            counterfactuals=self.counterfactuals,
+            regulatory=self.regulatory,
+            forecaster=self.forecaster,
+        )
 
     def domains(self) -> List[DomainTemplate]:
         return list_domain_templates()
@@ -60,61 +73,33 @@ class BlackBoxEngine:
         record = decision if isinstance(decision, DecisionRecord) else DecisionRecord.from_dict(decision)
         template = get_domain_template(record.domain)
         audit_id = f"audit_{uuid4().hex[:12]}"
-        trace_events: List[Dict[str, Any]] = []
+        context = self.agent_council.run(record, template, budget_remaining)
 
-        summary, impacts, reconstruction_signals = self.reconstruction.reconstruct(record, template)
-        trace_events.append(
+        summary = context["reconstruction_summary"]
+        impacts = context["impacts"]
+        risk_signals = context["risk_signals"]
+        adversarial_findings = context["adversarial_findings"]
+        historical_patterns = context["historical_patterns"]
+        confidence_geometry = context["confidence_geometry"]
+        preliminary_risk = context["preliminary_risk"]
+        cascade_trace = context["cascade_trace"]
+        counterfactuals = context["counterfactuals"]
+        regulatory_findings = context["regulatory_findings"]
+        predictive_forecast = context["predictive_forecast"]
+        agent_findings = context["agent_findings"]
+        trace_events = [
             self.ledger.event(
-                "decision_reconstruction",
-                {"top_features": [impact.name for impact in impacts[:3]], "signal_count": len(reconstruction_signals)},
-            )
-        )
-
-        confidence_geometry = self.geometry.analyze(record, template, impacts)
-        decision_bias = self.bias.analyze_decision(record, template)
-        adversarial_findings = self.adversarial.stress(record, template)
-        historical_patterns = self.history.recall_patterns(record)
-
-        risk_signals = reconstruction_signals + decision_bias
-        preliminary_risk = self._score_risk(
-            record=record,
-            template=template,
-            impacts=impacts,
-            risk_signals=risk_signals + adversarial_findings,
-            confidence_geometry=confidence_geometry,
-            historical_count=len(historical_patterns),
-        )
-
-        cascade_trace = self.router.route(
-            record=record,
-            template=template,
-            preliminary_risk=preliminary_risk,
-            uncertainty_score=float(confidence_geometry.get("uncertainty_score", 0.0)),
-            signal_count=len(risk_signals) + len(adversarial_findings),
-            budget_remaining=budget_remaining,
-        )
-        trace_events.append(
-            self.ledger.event(
-                "adaptive_cascade_routing",
+                "audit_agent",
                 {
-                    "route": cascade_trace.route,
-                    "model": cascade_trace.model,
-                    "audit_depth": cascade_trace.audit_depth,
-                    "estimated_cost": cascade_trace.estimated_cost,
+                    "agent_id": finding.agent_id,
+                    "name": finding.name,
+                    "status": finding.status,
+                    "summary": finding.summary,
+                    "outputs": finding.outputs,
                 },
             )
-        )
-
-        counterfactuals = self.counterfactuals.generate(record, template, impacts)
-        regulatory_findings = self.regulatory.map(
-            template, risk_signals + adversarial_findings, preliminary_risk
-        )
-        predictive_forecast = self.forecaster.forecast(
-            preliminary_risk,
-            risk_signals + adversarial_findings,
-            confidence_geometry,
-            historical_patterns,
-        )
+            for finding in agent_findings
+        ]
 
         recommendations = self._recommend(
             preliminary_risk,
@@ -141,6 +126,7 @@ class BlackBoxEngine:
             adversarial_findings=adversarial_findings,
             historical_patterns=historical_patterns,
             predictive_forecast=predictive_forecast,
+            agent_findings=agent_findings,
             cascade_trace=cascade_trace,
             trace_events=trace_events,
             recommendations=recommendations,
